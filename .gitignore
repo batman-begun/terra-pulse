@@ -1,0 +1,19 @@
+# Private deployment configuration and generated output
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.openai/hosting.json
+wrangler.toml
+wrangler.json
+wrangler.jsonc
+.wrangler/
+dist/
+node_modules/
+*.log
+*.sqlite*
+*.pem
+*.key
+.DS_Store

@@ -1,0 +1,22 @@
+{
+  "schema": "upr/1",
+  "project_id": "terra-pulse",
+  "title": "Terra Pulse",
+  "profiles": ["software", "science"],
+  "tier": "standard",
+  "lifecycle": "active",
+  "visibility": "public",
+  "roles": {
+    "intent": "intent/INTENT.md",
+    "context": "intent/CONTEXT.md",
+    "knowledge": "knowledge/INDEX.md",
+    "constraints": "knowledge/CONSTRAINTS.md",
+    "state": "state/STATUS.md",
+    "artifacts": "workspace/INDEX.md",
+    "verification": "verification/INDEX.md",
+    "evolution": "history/DECISIONS.md"
+  },
+  "software": {"controls": "harness/CONTROLS.md", "verification": "verification/SOFTWARE.md"},
+  "authority_policy": "knowledge/CONSTRAINTS.md",
+  "profile_scopes": {"software": "application and scheduled collection", "science": "exploratory geophysical observations and future research"}
+}

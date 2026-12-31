@@ -1,0 +1,6 @@
+const fs=require('fs'),urls=JSON.parse(fs.readFileSync('collector.mjs','utf8').split('\n')[0].slice(11))
+let html=fs.readFileSync('page.html','utf8').replace('FEEDS',JSON.stringify(urls))
+html=html.replace('ENTRY_HTML',()=>fs.readFileSync('entry.html','utf8')).replace('ENTRY_CSS',()=>fs.readFileSync('entry.css','utf8')).replace('GLOBE_CODE',()=>fs.readFileSync('globe.js','utf8').replace('LAND_MAP',fs.readFileSync('land.png').toString('base64')))
+new Function(html.split('<script>')[1].split('</script>')[0])
+fs.mkdirSync('dist/server',{recursive:true})
+fs.writeFileSync('dist/server/index.js','const page='+JSON.stringify(html)+';'+fs.readFileSync('server.mjs','utf8'))

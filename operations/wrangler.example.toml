@@ -1,0 +1,11 @@
+name = "terra-pulse-collector"
+main = "../collector.mjs"
+compatibility_date = "2025-09-01"
+
+[triggers]
+crons = ["50 3,7,11,15,19,23 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "terra-pulse-data"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

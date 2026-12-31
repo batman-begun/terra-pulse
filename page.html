@@ -1,0 +1,77 @@
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Terra Pulse · Đài quan trắc</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1150px;padding:24px;background:#081319;color:#eef7fb;font:15px/1.5 system-ui}header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #293b42;padding-bottom:18px}b{font-weight:600}small,footer,p{color:#a4b9c2;font-size:13px}strong,button,select,time,.tag{font:13px monospace}strong{letter-spacing:3px}button,select{background:#16282f;border:1px solid #30474e;border-radius:8px;color:white;padding:10px;cursor:pointer}button:hover,button.on{background:#81efd0;color:#062120}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1px;margin:25px 0 0}h2{font-size:17px;margin:0}nav{margin:15px 0}article,section{background:#0e2028;border:1px solid #233941;padding:18px;border-radius:15px;margin-bottom:14px}#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}article{background:linear-gradient(135deg,#122832,#0c1b22)}article b{font-size:28px;display:block;font-variant-numeric:tabular-nums}a{color:#85e6d2;text-decoration:none}a:hover{text-decoration:underline}.tag{color:#f6be76}canvas{width:100%;height:292px;display:block;touch-action:pan-y}#read{color:#82e8ce;font:13px/1.7 monospace;min-height:44px}.ev{display:grid;grid-template-columns:125px 115px 1fr;gap:6px;align-items:center;padding:13px 0;border-top:1px solid #263941;font-size:14px}#list{max-height:420px;overflow:auto}summary{cursor:pointer}#state{line-height:2}footer{margin:16px 0}svg{vertical-align:middle;margin-right:8px}@media(max-width:650px){body{padding:13px}#cards{grid-template-columns:1fr 1fr;gap:8px}article,section{padding:12px}article{margin:0}#cards{margin-bottom:12px}.ev{grid-template-columns:110px 1fr}.ev a{grid-column:1/3}small{font-size:12px}strong{letter-spacing:1px}}
+ENTRY_CSS</style>
+ENTRY_HTML
+<p id="beat" aria-live="polite">Đang đọc dữ liệu từ máy chủ…</p><h1>Nhiễu động hành tinh</h1><nav><small id="span"></small><div id="ranges"><button>24h</button> <button class="on">72h</button> <button>7 ngày</button></div></nav>
+<div id="cards"></div>
+<section><div class=row><h2>Địa từ & sự kiện toàn cầu</h2><small>GMT+7 · Chạm biểu đồ để xem</small></div><canvas id="plot"></canvas><div id="read"></div><small>Cột Kp theo khoảng 3 giờ · Đường Dst theo giờ · Chấm ứng với danh sách đã lọc. Mốc trùng nhau chưa chứng minh liên hệ.</small></section>
+<section><nav><h2 id="count"></h2><select id="kind"><option value="">Tất cả nhóm</option><option>Động đất</option><option>Mặt Trời</option><option>Địa từ</option><option>Bão</option><option>Lũ</option><option>Sóng thần</option><option>Núi lửa</option><option>Khác</option></select><select id="level"><option value="5">M ≥ 5</option><option value="6">M ≥ 6</option><option value="7">M ≥ 7</option></select></nav><p id="warn"></p><div id="list"></div></section>
+<section><div class=row><h2>Schumann · ELF</h2><a href="https://nckobs.hu/data/sr/" target="_blank" rel="noopener">Đài Nagycenk ↗</a></div><small>Phổ từ đài Hungary · Giờ trên ảnh theo trạm. Giờ tải ảnh không phải giờ đo.</small><img id="spec" hidden style="width:100%;margin-top:12px" alt="Phổ Schumann Nagycenk"><small id="spectime"></small></section>
+<section><h2>Nguồn & độ mới</h2><p id="state"></p><details><summary>Tiêu chí chọn sự kiện</summary><p>Ngưỡng khảo sát mặc định gồm động đất M ≥ 5, các khoảng Kp ≥ 5 và đỉnh bùng phát M hoặc X. Kp 4 được tô vàng để theo dõi. Dst càng âm thì mức suy giảm trường ở vùng xích đạo càng lớn. Số liệu có thể được hiệu chỉnh.</p><p>Nhóm biến động tự nhiên rộng lấy các bản tin GDACS ngoài động đất theo giờ cập nhật, gồm cả mức xanh. Màu cảnh báo phản ánh tác động dự kiến. Một thiên tai có thể có nhiều bản tin. Phạm vi phụ thuộc nguồn RSS, có thể ngắn hơn 7 ngày. Tra riêng <a href="https://www.tsunami.gov/">cảnh báo sóng thần ↗</a>. Không quy đổi thành điểm entropy.</p></details></section>
+<footer>Backend lấy dữ liệu 4 giờ/lần · 02, 06, 10, 14, 18, 22 giờ vào phút 50 · GMT+7<button id="save">↓ Xuất JSON</button></footer>
+</div><script>
+const $=id=>document.getElementById(id),urls=FEEDS,H=36e5,stamp=t=>new Date(t+7*H).toISOString().slice(5,16).replace(/(..)-(..)T/,'$2/$1 '),utc=s=>Date.parse(s+(/[Z+]|-\d\d:\d\d$/.test(s)?'':'Z')),names=['NOAA · Kp','Kyoto / NOAA · Dst','GOES · X-ray','USGS · Động đất','GDACS · Thiên tai','NCK · Schumann'],colors=['#8b152e','#334e63','#965c18','#af341d','#286561']
+let hours=72,end=Date.now(),start,data=[[],[],[],[],[]],statusTxt=[],meta=[],notice="",events=[],cursor
+function render(){
+start=end-hours*H;let win=r=>r[0]>=start&&r[0]<=end, [k,d,f,q,g]=data.map(a=>a.filter(win)),min=+$('level').value
+q=q.filter(r=>r[5]>=min);f=f.filter(r=>/^[MX]/.test(r[5]))
+let storms=k.filter(r=>r[1]>=5).map(([t,v])=>[t,0,'Địa từ','Kp '+v+' · Đầu khoảng 3 giờ',urls[0]])
+events=[...storms,...f,...q,...g].filter(r=>!$('kind').value||r[2]==$('kind').value).sort((a,b)=>b[0]-a[0])
+$('span').textContent=stamp(start)+' — '+stamp(end)+' · '+new Date(end+7*H).getUTCFullYear()+' · GMT+7'
+$('cards').innerHTML=[['Kp cao nhất',k.length?Math.max(...k.map(r=>r[1])):'—','Kp ≥ 5 · '+storms.length+' khoảng'],['Dst thấp nhất',d.length?Math.min(...d.map(r=>r[1])):'—','nT · theo giờ'],['Bùng phát',!data[2].length?'—':f.length,'M / X · GOES'],['Động đất',!data[3].length?'—':q.length,'M ≥ '+min+' · USGS']].map(([l,v,u],i)=>'<article><small>'+l+'</small><b style="color:'+colors[i]+'">'+v+'</b><small>'+u+'</small></article>').join('')
+$('warn').className='tag';$('count').textContent=events.length+' mốc sự kiện'
+$('warn').textContent=notice
+if(!data[4].length)$('warn').textContent+='GDACS chưa có bản tin dùng được. Bão, lũ và sóng thần chưa đủ dữ liệu.'
+$('list').replaceChildren();for(let [t,i,n,l,u] of events){let el=document.createElement('div');el.className='ev';for(let [tag,v] of [['time',stamp(t)],['b',n],['a',l+' ↗']]){let z=document.createElement(tag);z.textContent=v;if(tag=='b')z.style.color=colors[i];if(tag=='a'&&/^https?:\/\//.test(u)){z.href=u;z.target='_blank';z.rel='noopener'}el.append(z)}el.onclick=()=>{cursor=t;draw()};$('list').append(el)}
+if(!events.length)$('list').textContent='Không có mốc phù hợp trong dữ liệu đã tải.'
+$('state').innerHTML=names.map((n,i)=>'<a href="'+urls[i]+'">'+n+' ↗</a> · '+(statusTxt[i]||'Chưa có dữ liệu')).join('<br>')
+draw()}
+function draw(){
+let c=$('plot'),w=c.clientWidth,r=devicePixelRatio||1;c.width=w*r;c.height=292*r;let p=c.getContext('2d');p.scale(r,r);p.font='11px monospace'
+let x=t=>42+(w-51)*(t-start)/(end-start),line=(a,b,c,d,col)=>{p.strokeStyle=col;p.beginPath();p.moveTo(a,b);p.lineTo(c,d);p.stroke()},label=(s,a,b,col='#515855')=>{p.fillStyle=col;p.fillText(s,a,b)}
+let ds=data[1].filter(o=>o[0]>=start&&o[0]<=end),lo=Math.min(-50,...ds.map(o=>o[1])),hi=Math.max(10,...ds.map(o=>o[1])),y=v=>216-74*(v-lo)/(hi-lo)
+for(let j=0;j<=4;j++){let t=start+j*(end-start)/4,a=x(t);line(a,24,a,262,'#dadbd5');label(stamp(t).slice(hours==24?6:0,hours==24?11:5),a-(j==4?34:14),282)}
+label('Kp',2,16,colors[0]);label('Dst nT',2,135,colors[1]);for(let [v,b] of [[9,25],[5,65],[0,115],[hi,y(hi)],[0,y(0)],[lo,y(lo)]]){label(v,4,b+3);line(42,b,w-9,b,v==5?'#966946':'#d8d9d5')}
+for(let [t,v] of data[0])if(t+3*H>start&&t<=end){p.fillStyle=v>=5?colors[3]:v>=4?colors[2]:colors[0];let a=x(Math.max(start,t));p.fillRect(a,115-v*10,Math.max(1,Math.min(w-9,x(t+3*H))-a-1),v*10)}
+p.lineWidth=1.8;ds.forEach(([t,v],j)=>{let z=ds[j-1];if(z&&t-z[0]<=H*1.1)line(x(z[0]),y(z[1]),x(t),y(v),colors[1])})
+label('Mốc',2,249);for(let [t,i] of events){p.fillStyle=colors[i];p.beginPath();p.arc(x(t),231+i*6,3,0,7);p.fill()}
+let t=cursor||end;if(t<start||t>end)t=end;line(x(t),15,x(t),263,'#11191699')
+let pick=(i,h)=>data[i].find(a=>a[0]<=t&&t<a[0]+h*H)?.[1]??'—'
+$('read').textContent=stamp(t)+' · Kp '+pick(0,3)+' · Dst '+pick(1,1)+' nT '+events.filter(o=>Math.abs(o[0]-t)<H/2).slice(0,2).map(o=>' / '+o[3]).join('')}
+$('plot').onpointermove=$('plot').onclick=e=>{cursor=start+Math.min(1,Math.max(0,(e.offsetX-42)/($('plot').clientWidth-51)))*(end-start);draw()}
+$('plot').onpointerleave=()=>{cursor=null;draw()}
+$('ranges').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{for(let a of b.parentNode.children)a.classList.toggle('on',a==b);hours=[24,72,168][i];cursor=null;render()})
+$('kind').onchange=$('level').onchange=render;onresize=draw
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({start,end,urls,statusTxt,meta,format:'UTC ms; Kp, Dst nT, GOES, USGS, GDACS',data,events})],{type:'application/json'}));a.download='terra-'+end+'.json';a.click()}
+async function update(){
+if($('refresh').disabled)return
+$('refresh').disabled=true
+try{
+let r=await fetch('/pulse',{cache:'no-store'})
+if(!r.ok)throw Error()
+let rows=await r.json()
+if(!rows.length)throw Error()
+let now=Date.now(),last=Math.max(...rows.map(o=>o.checked))
+meta=rows.map(({body,...rest})=>rest)
+end=now
+notice=''
+let stale=now-last>270*60000
+$('beat').textContent=(stale?'⚠ Trễ nhịp':'● Máy chủ')+' · Kiểm tra '+stamp(last)+' · '+rows.filter(o=>!o.error&&o.ok&&now-o.ok<270*60000).length+'/6 nguồn tải thành công trong 4 giờ 30 phút qua'
+$('beat').className=stale?'tag':''
+for(let o of rows){
+let i=o.id
+let delayed=o.error||!o.ok||now-o.ok>270*60000
+let old=o.latest&&[8,7,24,24,48,48][i]*H<now-o.latest
+if(delayed||old)notice+=names[i]+(delayed?' · lỗi hoặc trễ tải. ':' · mốc gần nhất đã cũ. ')
+statusTxt[i]=(delayed?'⚠ ':'')+'Kiểm tra '+stamp(o.checked)+' · '+(o.ok?'Tải thành công '+stamp(o.ok):'Chưa tải được')+(o.latest?(i===5?' · Tệp cập nhật ':' · Mốc cuối ')+stamp(o.latest):'')+(o.error?' · Lỗi nguồn':'')
+if(i<5)data[i]=o.body?JSON.parse(o.body):[]
+else if(o.body){$('spec').src='data:image/png;base64,'+o.body;$('spec').hidden=false;$('spectime').textContent=statusTxt[i]}
+}
+render()
+}catch{$('beat').className='tag';$('beat').textContent='Chưa đọc được bản mới từ máy chủ. '+(meta.length?'Giữ bản đã tải.':'Đang chờ dữ liệu.');if(!meta.length)render()}
+finally{$('refresh').disabled=false}
+}
+$('refresh').onclick=update;update();function plan(){const now=Date.now(),period=4*H,delay=period-((now-3*H-52*60000)%period);setTimeout(()=>{update();plan()},delay)}plan()
+GLOBE_CODE
+</script></html>
